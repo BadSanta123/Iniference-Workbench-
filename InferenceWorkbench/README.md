@@ -1,33 +1,136 @@
-# Inference Workbench · v0.1
-A Windows-first local AI inference dashboard using your existing llama.cpp (CUDA) executable. No model downloads or changes to llama.cpp are made by this app. The dashboard listens on 127.0.0.1:8090; by default it connects to llama-server on 127.0.0.1:8080.
+# Inference Workbench
 
-## Getting started on Windows 11
-1. Extract the complete ZIP into a normal folder, e.g. Desktop\InferenceWorkbench.
-2. Install Python 3.10+ from https://www.python.org/downloads/windows/ if necessary. Select Add Python to PATH.
-3. Double-click Start_Workbench.bat. The first run installs psutil and NVIDIA's NVML Python bindings into a local virtual environment. Internet access is required for this one-time installation. A command window remains open while the dashboard runs.
-4. Open http://127.0.0.1:8090 if your browser does not open automatically.
-5. To use an already running llama.cpp server, leave it running on port 8080 and open Chat. Workbench does not stop externally launched servers.
-6. Alternatively, unload other models, stop your old llama.cpp batch launcher, then open Configuration, confirm your existing executable and GGUF paths, and click Load model. If the model fails to load, check Engine logs; edit settings and retry.
-7. Model library scans the configured model root (defaults to your LM Studio directory). Select Configure, adjust model settings, and click Load model. Companion selection is a convenience only: verify it belongs to the chosen model. Inspect a GGUF file without loading its weights.
+**A local AI inference interface, hardware monitoring dashboard and model management tool powered by llama.cpp.**
 
-The initial profile is tailored to Adam's DeepSeek Cloudroom model and the b13731 CUDA build: 4K context, 8 generation / 16 batch threads, selective expert placement, auto GPU expert cache and 50% CPU share. It is **a test profile**, not a guarantee of stability or optimal output. Set CPU share to 0 and disable expert caching to troubleshoot repetition; for conventional dense GGUF models turn off CPU expert placement and clear the Engram path. The model-library Configure action sets a rough starting profile and does not load automatically. Match runtime flags to your installed build.
+Inference Workbench is designed for users running large language models on their own computers. It brings model management, chat, inference configuration and real-time hardware telemetry together in a single browser-based interface.
 
-## Included
-- Live CPU, physical memory, GPU, dedicated VRAM, NVIDIA temperature/power/clock (when supported), system-wide disk read/write, available model-drive space, NVML PCIe transfer rates (when supported)
-- GGUF discovery (split files grouped), header metadata, tensor count/types and tensor element counts, first 200 tensor descriptors; no weight payload loaded during inspection
-- Streaming local chat (reasoning displayed separately if returned by API), browser-local chat history, benchmark prompt, configurable sampling, heuristic repetition guard
-- Configuration editor, launch command preview, managed process lifecycle, console log viewer
-- Measured token generation and prompt timings for managed llama-server when log format matches; startup MoE memory budget and pinned/mapped weights separate from live OS usage
-- Performance history retained for the current browser session, CSV export, memory and data-flow diagrams
+The project's goal is to make local inference more transparent: users should be able to see which model is running, how hardware resources are being used, and how configuration changes affect performance.
 
-## Notes / limitations
-- This is a working orchestration layer, not a new C++ inference kernel or a fork yet. It does not accelerate llama.cpp by itself.
-- Telemetry uses psutil and NVML/nvidia-smi; on unsupported hardware unavailable metrics are shown as dashes. GPU readings are for the first NVIDIA GPU only. Disk and CPU totals are system-wide, not exclusive to llama.cpp. CPU temperature, per-expert routing/cache hit rates, precise per-tensor residency and per-expert transfers require deeper engine instrumentation; no simulated live values are shown.
-- Startup budget metrics are parsed from the MoE fit log shown by the user's b13731 build and may not appear in other versions. Mapped weights are not necessarily resident, and memory budget is not the same as actual system usage. File tensor counts are per-file, not whole-model counts for multi-file packages. Any declared active parameter counts are visible in the raw metadata table; expert selected counts are shown separately.
-- Start flags are based on the supplied b13731 help output. A different llama.cpp build may reject newer options; the console will display the error. External ready server chat uses OpenAI-compatible /v1/chat/completions; external launch settings and logs cannot be controlled by Workbench.
-- The repetition guard detects only obvious repeated trailing text and may produce false positives; it does not verify model correctness. Cancellation closes the streaming request; exact backend cancellation latency varies.
-- Context length includes system prompts and output. Larger contexts, increased cache sizes and more GPU layers may exhaust memory. Benchmark coherent responses with identical prompts and a fixed seed, not repetition-loop peaks.
-- The app is intended for a trusted single-user local machine, not remote deployment. It binds only to loopback and rejects cross-origin control requests. Closing the dashboard's console stops its managed child, where supported by normal shutdown; use Stop managed engine before exiting.
-- No shell agent tools are enabled. Your prompts are sent only to the configured loopback server, and chat history is kept in browser local storage. Clear history with the sidebar control. Settings are kept in settings.json beside the app.
-- If dependency installation fails, rerun after fixing network access or install manually with Python; the core app runs without optional telemetry packages, but CPU/RAM/disk metrics will be unavailable.
-- Source code is included. Python standard library HTTP server plus optional telemetry dependencies; browser UI has no external libraries.
+**Current version:** v0.1 — experimental early release.
+
+## Features
+
+- **Local AI chat:** streaming responses, separate reasoning display when supported, local chat history and configurable sampling.
+- **Model library:** discover existing GGUF files, including split models, in a user-selected directory.
+- **Model inspector:** examine GGUF metadata, architecture, tensor types, expert counts, context length and tensor descriptors without loading weight data.
+- **Hardware telemetry:** monitor CPU usage, system RAM, GPU utilisation, dedicated VRAM and storage throughput. Temperature, power, clock speed and PCIe transfer rates depend on hardware support.
+- **Memory visualisation:** view physical memory usage alongside the startup memory budget reported by compatible llama.cpp builds, including MoE expert cache, compute buffers and mapped/pinned host weights.
+- **Inference configuration:** adjust context size, GPU layer offloading, CPU threads, batch sizes, reasoning, sampling and supported MoE cache options through the interface.
+- **Model lifecycle:** start and stop a managed llama.cpp server or connect to an existing local server.
+- **Benchmarking:** observe token generation and prompt processing rates when reported by the backend; export telemetry history as CSV.
+- **Diagnostics:** view managed engine logs and detect obvious repetitive output with an optional heuristic repetition guard.
+
+## Architecture
+
+Inference Workbench does not replace llama.cpp's inference kernels. It currently operates as a local orchestration and monitoring layer on top of llama.cpp:
+
+```text
+Browser interface (127.0.0.1:8090)
+             |
+   Inference Workbench
+    Python local server
+       /            \
+Hardware metrics    llama.cpp server (127.0.0.1:8080)
+                         |
+                    GGUF models
+                         |
+                    CPU / GPU
+```
+
+The existing model files remain on the user's machine. Models are not included with the application, and no cloud inference service is required.
+
+## Requirements
+
+- Windows 11 or Windows 10 with a compatible Python installation (initial development is Windows-first; not validated on every Windows version).
+- Python 3.10 or newer, available from [python.org](https://www.python.org/downloads/windows/).
+- A compatible build of [llama.cpp](https://github.com/ggml-org/llama.cpp), including `llama-server.exe`.
+- At least one GGUF language model.
+- For NVIDIA GPU telemetry and CUDA inference: a supported NVIDIA GPU, a compatible driver and the appropriate llama.cpp CUDA binaries and runtime libraries.
+- Internet access on the first launch to install the Python telemetry dependencies.
+
+Hardware and model memory requirements vary substantially with model architecture, quantisation, context size and offloading settings. A GPU is not required for CPU-only inference.
+
+## Installation
+
+1. Download this repository using **Code → Download ZIP**, or clone it with Git.
+2. Extract the complete ZIP archive to a normal folder on your computer. Do not launch the application from inside the ZIP viewer.
+3. Install Python if necessary.
+4. Double-click `Start_Workbench.bat` from the extracted project folder.
+5. The launcher creates a local Python virtual environment and installs the dependencies on the first run.
+6. Open [http://127.0.0.1:8090](http://127.0.0.1:8090) if the interface does not open automatically.
+
+Keep the application console window open while using Workbench.
+
+### Configure your first model
+
+1. In **Model library**, set the models directory to the location of your GGUF files and scan the directory.
+2. Select your model and choose **Configure**.
+3. In **Configuration**, set the correct path to your own `llama-server.exe` and core GGUF file. Clear the companion file field unless the model explicitly requires an external GGUF companion.
+4. Choose suitable memory and inference settings. The initial profile is tailored to an experimental large MoE model, not a universal configuration.
+5. Save the settings and click **Load model**.
+6. Once the backend is ready, open **Chat** and enter a prompt.
+
+If llama.cpp is already running on port 8080, the application can connect to it without starting another process. Do not launch two model servers on the same port.
+
+To unload a model started by Workbench, use **Configuration → Stop managed engine**. Stop separately launched servers in their own console.
+
+## Development
+
+The application consists of a Python local HTTP server and a lightweight HTML, CSS and JavaScript interface. The optional telemetry dependencies are listed in `requirements.txt`.
+
+```text
+README.md
+Start_Workbench.bat
+workbench.py
+gguf.py
+requirements.txt
+test_workbench.py
+web/
+  index.html
+  style.css
+  app.js
+```
+
+Run the unit tests from the project directory:
+
+```bash
+python -m unittest -v
+```
+
+The first release includes tests for GGUF metadata reading, launch command creation and engine log parsing. Streaming API integration has also been tested using a simulated backend; full Windows/CUDA and graphical validation remains an ongoing task.
+
+## Known limitations
+
+- Inference Workbench is an orchestration and monitoring layer, not an independent inference engine or a modified llama.cpp fork.
+- Some command-line options are specific to newer llama.cpp builds. Unsupported flags will appear in the engine logs, and model compatibility depends on the installed backend.
+- GPU telemetry currently targets the first detected NVIDIA GPU. Missing measurements are shown as unavailable; disk, RAM and CPU figures are system-wide.
+- Memory allocation estimates are not the same as live tensor residency. Exact expert activation, cache hit-rate and per-tensor placement data will require deeper backend instrumentation.
+- Configuration is currently stored as one global profile; individual model profiles are planned.
+- Repetition detection is heuristic and does not guarantee output quality. Heavily quantised models, unsuitable sampling settings, runtime bugs and unstable hardware can affect output.
+- This is an experimental project intended for a trusted local, single-user machine, not a public network service.
+
+## Roadmap
+
+Planned development priorities include:
+
+- [ ] Saved per-model inference profiles and simpler model switching.
+- [ ] Improved automatic model configuration and compatibility checks.
+- [ ] Automated benchmarks, reproducibility and output-quality checks.
+- [ ] Detailed MoE expert routing, cache hit-rate and activation visualisations.
+- [ ] Research into predictive expert loading and CPU/GPU scheduling.
+- [ ] Improved memory allocation diagnostics across VRAM, system RAM and SSD.
+- [ ] Broader hardware and operating-system support.
+
+These items are development goals, not features promised by the current release.
+
+## Feedback and contributions
+
+Feedback, bug reports and suggestions are welcome. When reporting an inference issue, include the model name and quantisation, llama.cpp build, hardware configuration, relevant settings and a short excerpt of the engine log. Remove private paths, API keys or sensitive prompt content before sharing.
+
+Please avoid committing local configuration files, virtual environments, downloaded models or generated logs to the repository.
+
+## Acknowledgements
+
+This project builds on the [llama.cpp](https://github.com/ggml-org/llama.cpp) and GGML ecosystem. It uses [psutil](https://github.com/giampaolo/psutil) and NVIDIA's NVML Python bindings for supported hardware telemetry. The project is independent and is not affiliated with or endorsed by these projects or vendors.
+
+The upstream software and model files retain their respective licences. Check the licence of any model before distributing it. A licence for Inference Workbench should be specified by its repository owner before reuse or redistribution of the project's source code.
