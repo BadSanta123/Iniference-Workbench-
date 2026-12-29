@@ -1,4 +1,34 @@
-# Inference Workbench
+
+## Latest version — v0.4.0
+
+Inference Workbench is a local AI inference management, optimisation and hardware monitoring platform powered by llama.cpp.
+
+### What's new in v0.4.0
+
+- **Engine version monitoring** — Automatic llama.cpp build detection and new-release notifications.
+- **MoE expert monitoring** — Native routing trace support and live expert activation heatmaps with compatible inference engines.
+- **Intelligent model discovery** — Automatic detection of models stored by Magnitude, LM Studio, Ollama, Hugging Face and llama.cpp.
+- **Unified model library** — Content-verified duplicate detection without moving or deleting model files.
+- **Expanded GGUF support** — Improved discovery of split models, linked model files and auxiliary models.
+- **Backward compatibility** — Retains existing model configuration profiles when upgrading correctly.
+
+### Upgrading from v0.3.0
+
+Back up your existing installation and preserve the following:
+
+- `settings.json`
+- `profiles/`
+- `model_catalog.json`
+
+Close the previous Workbench instance before launching the new version.
+
+### Development status
+
+v0.4.0 is an experimental release. Live MoE routing requires a compatible backend, and exact expert memory residency monitoring remains under development.
+
+All 22 Python unit tests and frontend logic tests have passed.
+
+# Inference Workbench v0.3.0
 
 **Local AI inference, advanced hardware telemetry and intelligent
 model management powered by llama.cpp.**
