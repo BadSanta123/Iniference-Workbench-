@@ -30,6 +30,33 @@ transparent and efficient on consumer hardware.
 Live per-expert routing and memory placement require additional
 backend instrumentation and remain under development.
 
+
+## Application Screenshots
+
+### Live Inference Dashboard
+Local AI chat with real-time hardware and performance monitoring.
+
+![Chat Dashboard](screenshots/Chatpage.png)
+
+### Advanced Model Configuration
+Fine-tune inference parameters and manage named model profiles.
+
+![Configuration](screenshots/Config_1.png)
+
+### Real-Time Hardware Telemetry
+Monitor GPU, CPU, VRAM, system RAM and storage activity.
+
+![Hardware Telemetry](screenshots/Hardware_telematry.png)
+
+### Unified Model Library
+Discover and manage locally stored GGUF models.
+
+![Model Library](screenshots/Model%20library.png)
+
+### Engine Diagnostics
+Monitor runtime activity and troubleshoot inference performance.
+
+![Engine Logs](screenshots/Engine%20logs.png)
 ## Key Features
 
 ### Model Management
