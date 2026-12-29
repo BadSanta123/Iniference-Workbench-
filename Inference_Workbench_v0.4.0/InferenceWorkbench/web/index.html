@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inference Workbench v0.4.0</title><link rel="stylesheet" href="/style.css?v=0.4"></head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brandmark"><span></span><span></span><span></span></div><div><strong>Inference</strong><small>WORKBENCH · 0.4.0</small></div></div>
+    <div class="engine-build"><strong id="engineBuild">llama.cpp · checking</strong><small id="engineBuildSource"></small><div class="engine-build-actions"><a id="engineRelease" href="https://github.com/ggml-org/llama.cpp/releases" target="_blank" rel="noopener noreferrer" hidden>Update available ↗</a><button id="engineCheck" class="plain" title="Check GitHub for the latest stable llama.cpp release">Check ↻</button></div></div>
+    <button class="new-chat" id="newChat"><span>＋</span> New chat</button>
+    <nav id="nav">
+      <button data-view="chat" class="active"><span class="navicon">◫</span> Chat</button>
+      <button data-view="models"><span class="navicon">▱</span> Model library</button>
+      <button data-view="inspector"><span class="navicon">⊞</span> Model inspector</button>
+      <button data-view="performance"><span class="navicon">⌁</span> Performance</button>
+      <button data-view="config"><span class="navicon">⚙</span> Configuration</button>
+      <button data-view="logs"><span class="navicon">›_</span> Engine logs</button>
+    </nav>
+    <div class="history-label">Recent chats <button id="clearChats" title="Clear chat history">×</button></div>
+    <div id="history"></div>
+    <div class="sidebar-foot"><div class="statusdot" id="sideDot"></div><div><strong id="sideStatus">Checking engine…</strong><small>Local llama.cpp backend</small></div></div>
+  </aside>
+  <main>
+    <header class="topbar">
+      <div class="crumb" id="crumb">Chat</div>
+      <div class="active-model"><span id="modelDot" class="statusdot"></span><div><small>ACTIVE MODEL</small><strong id="activeModel">Not connected</strong></div></div>
+      <button class="outline" id="appearanceAction" title="Appearance and layout">Appearance</button>
+      <button class="outline" id="engineAction">Configure engine</button>
+    </header>
+    <div class="workspace">
+      <section class="view active" id="view-chat">
+        <div class="chat-header"><div><h1>Chat</h1><p>Run and monitor your local model.</p></div><button class="outline" id="inspectActive">Model details</button></div>
+        <div class="model-strip"><div class="model-symbol">✳</div><div class="model-summary"><strong id="chatModel">No model connected</strong><small id="chatModelInfo">Load a model or connect to a running llama.cpp server</small></div><div class="context-indicator"><small>CONTEXT</small><strong id="chatContext">—</strong></div></div>
+        <div id="messages" class="messages"></div>
+        <div class="composer-wrap">
+          <div class="composer"><textarea id="prompt" rows="3" placeholder="Message your local model…" aria-label="Message"></textarea><div class="composer-toolbar"><button class="plain" id="benchmarkPrompt">⌁ Benchmark prompt</button><span class="compose-spacer"></span><label class="guard"><input id="repeatGuard" type="checkbox" checked> Repetition guard</label><button class="primary send" id="send">Send <span>↑</span></button></div></div>
+          <div class="composer-meta"><span>Enter to send · Shift+Enter for new line</span><span id="chatTiming">Waiting for engine</span></div>
+        </div>
+      </section>
+      <section class="view" id="view-models">
+        <div class="page-head"><div><h1>Model library</h1><p>Manage the GGUF models stored on your computer.</p></div><div class="scan-actions"><button class="outline" id="scanApps">Scan AI apps</button><button class="outline" id="scanModels">Scan folder</button><button class="primary" id="scanPc">Scan PC</button></div></div>
+        <div class="panel root-panel"><label for="modelRoot">Folder to search</label><div class="field-row"><input id="modelRoot" placeholder="C:\Users\Adam\.lmstudio\models"><button id="saveRoot" class="outline">Search folder</button></div><small>Discovered models stay in their original folders. The unified index verifies duplicate copies without moving or deleting any model files.</small></div>
+        <div class="panel discovery-panel">
+          <div class="section-heading"><div><h2 id="scanStatus">Model discovery</h2><small id="scanDetail">Search common AI model stores, a folder or all fixed drives on this PC.</small></div><button id="cancelScan" class="outline" disabled>Cancel scan</button></div>
+          <progress id="scanProgress" hidden aria-label="Scan in progress"></progress>
+          <p class="tiny-note" id="scanCounts"></p><details class="discovery-roots"><summary>Known AI model locations</summary><div id="knownRoots"></div><p class="tiny-note">Custom locations: enter the folder above, or use Scan PC. Only GGUF weights are supported; discovering a file does not guarantee engine compatibility.</p></details>
+        </div>
+        <div class="library-head"><strong id="modelCount">Models</strong><input id="modelSearch" placeholder="Search models" class="search"></div>
+        <div id="modelsList" class="model-list"></div>
+      </section>
+      <section class="view" id="view-inspector">
+        <div class="page-head"><div><h1>Model inspector</h1><p>Explore the architecture, tensors and actual file metadata.</p></div><button id="inspectBtn" class="primary">Read GGUF</button></div>
+        <div class="panel root-panel"><label>GGUF file to inspect</label><div class="field-row"><input id="inspectPath"><button class="outline" id="inspectCompanion">Companion</button></div><small>Reads the header only. Counts describe the inspected file, not all shards.</small></div>
+        <div id="liveParams" class="panel"></div>
+        <div id="inspectResult" class="panel empty-panel">Select a model and read its metadata.</div>
+      </section>
+      <section class="view" id="view-performance">
+        <div class="page-head"><div><h1>Performance</h1><p>Understand what the engine is doing as it runs.</p></div><button id="exportCsv" class="outline">Export CSV</button></div>
+        <div id="perfCards" class="metric-grid"></div>
+        <div class="panel performance-chart"><div class="section-heading"><h2>Generation history</h2><small>Last 90 samples · managed engine log</small></div><canvas id="speedChart" height="176"></canvas></div>
+        <div class="panel"><div class="section-heading"><h2>Memory allocation</h2><small>Live usage + reported startup budget</small></div><div id="perfMemory"></div></div>
+        <div class="panel"><div id="flow"></div></div>
+      </section>
+      <section class="view" id="view-config">
+        <div class="page-head"><div><h1>Configuration</h1><p>Control your llama.cpp runtime and inference parameters.</p></div><button id="saveConfig" class="primary">Save settings</button></div>
+        <div id="configBanner" class="notice"></div>
+        <div class="panel profile-panel">
+          <div class="section-heading"><div><h2>Model configurations</h2><small id="profileModel">Select a GGUF model first</small></div><span class="profile-status" id="profileStatus"></span></div>
+          <div class="config-grid">
+            <div class="field wide"><label for="profileSelect">Saved configuration</label><select id="profileSelect"><option value="">Custom / current settings</option></select></div>
+            <div class="field wide"><label for="profileName">Configuration name</label><input id="profileName" maxlength="100" placeholder="e.g. Fast chat, Long context, Reasoning"></div>
+          </div>
+          <div class="action-row"><button id="newProfile" class="primary">Save as new</button><button id="updateProfile" class="outline" disabled>Update settings</button><button id="renameProfile" class="outline" disabled>Rename</button><button id="deleteProfile" class="danger-outline" disabled>Delete</button></div>
+          <p class="tiny-note" id="profileHelp">Profiles save the model's load and sampling settings, not the app's engine path or port. Select one, then load the model to apply its launch settings.</p>
+          <p id="profileWarnings" class="tiny-note" role="status"></p>
+        </div>
+        <div id="configFields"></div>
+        <div class="panel"><div class="section-heading"><h2>Launch command</h2><button id="copyCommand" class="outline">Copy</button></div><pre id="commandPreview">Save or refresh to generate the command.</pre><div class="action-row"><button id="refreshCommand" class="outline">Refresh command</button><button id="startServer" class="primary">Load model</button><button id="stopServer" class="danger-outline">Stop managed engine</button></div></div>
+      </section>
+      <section class="view" id="view-logs">
+        <div class="page-head"><div><h1>Engine logs</h1><p>Runtime output and diagnostic warnings from the managed engine.</p></div><button id="copyLogs" class="outline">Copy logs</button></div>
+        <div class="log-panel"><pre id="logs">No managed server output yet.</pre></div>
+      </section>
+      <aside class="telemetry">
+        <div class="telemetry-head"><div><h2>Hardware</h2><small>Live system telemetry</small></div><span class="live-pill" id="telemetryStatus">WAITING</span></div>
+        <div id="hardwareCards"></div>
+        <div class="telemetry-section"><div class="section-heading"><h2>Memory layout</h2><button class="plain" data-jump="performance">Details ↗</button></div><div id="sideMemory"></div></div>
+        <div class="telemetry-section"><div class="section-heading"><h2>Inference</h2><small>Current run</small></div><div id="sideInference"></div></div>
+        <div class="telemetry-section" id="liveMonitor"></div>
+      </aside>
+    </div>
+  </main>
+</div>
+<dialog id="appearanceDialog" class="appearance-dialog">
+  <div class="section-heading"><h2>Appearance &amp; layout</h2><button class="plain" id="closeAppearance" aria-label="Close appearance">✕</button></div>
+  <div class="field"><label for="themeSelect">Colour theme</label><select id="themeSelect"><option value="system">Match system</option><option value="light">Daylight</option><option value="dark">Midnight</option><option value="slate">Slate</option></select></div>
+  <div class="field"><label for="layoutSelect">Workspace layout</label><select id="layoutSelect"><option value="standard">Standard · chat + hardware</option><option value="focus">Focus · wide chat</option><option value="monitor">Monitor · expanded hardware</option></select></div>
+  <p class="tiny-note" id="layoutDescription"></p>
+  <div class="action-row"><button id="doneAppearance" class="primary">Done</button></div>
+</dialog>
+<div id="toast" role="status"></div>
+<script src="/monitor.js?v=0.4"></script>
+<script src="/app.js?v=0.4"></script>
+</body></html>
